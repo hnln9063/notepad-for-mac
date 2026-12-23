@@ -393,7 +393,7 @@ static NSButton *IconButton(NSString *symbol, NSString *label, id target, SEL ac
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         NSString *bundleIdentifier = NSBundle.mainBundle.bundleIdentifier;
         BOOL hasPriorPreferences = bundleIdentifier && [defaults persistentDomainForName:bundleIdentifier].count > 0;
-        _sessionURL = NPSession.defaultURL;
+        _sessionURL = [NPSession defaultURLForBundleIdentifier:bundleIdentifier];
         BOOL hasPriorSession = [NSFileManager.defaultManager fileExistsAtPath:_sessionURL.path];
         NSError *error = nil;
         _session = [NPSession loadFromURL:_sessionURL error:&error];
@@ -401,13 +401,21 @@ static NSButton *IconButton(NSString *symbol, NSString *label, id target, SEL ac
             _session = [[NPSession alloc] init];
             _loadError = error;
         }
-        _showsFeatureOverviewOnLaunch = !hasPriorSession && !hasPriorPreferences && !_loadError;
+        BOOL development = [bundleIdentifier isEqualToString:@"com.kudala.notepad.dev"];
+        if (development && !hasPriorSession && !_loadError) {
+            [_session noteForNewTab].text = @"First draft\n\nChange this line, quit with ⌘Q, then run ./scripts/dev.sh again. Your edit should still be here.";
+            [_session noteForNewTab].text = @"Weekend plans\n\nFind a quiet café\nOrder coffee\nFix one small bug";
+            _needsSave = YES;
+        }
+        _showsFeatureOverviewOnLaunch = !development && !hasPriorSession && !hasPriorPreferences && !_loadError;
         _tabViews = [NSMutableDictionary dictionary];
         _editors = [NSMutableDictionary dictionary];
         _pendingOpenPaths = [NSMutableArray array];
-        _updaterController = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:NO
-                                                                          updaterDelegate:nil
-                                                                        userDriverDelegate:self];
+        if (!development) {
+            _updaterController = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:NO
+                                                                              updaterDelegate:nil
+                                                                            userDriverDelegate:self];
+        }
         NPRegisterSettingsDefaults(defaults);
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(shortcutsDidChange:)
                                                     name:NPShortcutsDidChangeNotification object:defaults];
@@ -433,7 +441,9 @@ static NSButton *IconButton(NSString *symbol, NSString *label, id target, SEL ac
     NSMenu *bar = [[NSMenu alloc] initWithTitle:@""];
     NSMenu *app = Submenu(bar, @"Notepad");
     [app addItem:MenuItem(@"About Notepad", @selector(orderFrontStandardAboutPanel:), @"", 0, NSApp)];
-    [app addItem:MenuItem(@"Check for Updates…", @selector(checkForUpdates:), @"", 0, self.updaterController)];
+    if (self.updaterController) {
+        [app addItem:MenuItem(@"Check for Updates…", @selector(checkForUpdates:), @"", 0, self.updaterController)];
+    }
     [app addItem:NSMenuItem.separatorItem];
     [app addItem:ShortcutMenuItem(@"settings", @"Settings…", @selector(showSettings:), self)];
     [app addItem:NSMenuItem.separatorItem];
@@ -562,7 +572,9 @@ static NSButton *IconButton(NSString *symbol, NSString *label, id target, SEL ac
             initWithDefaults:NSUserDefaults.standardUserDefaults
             settingsChanged:^{ [app applySettings]; }
             wordWrapChanged:^(BOOL wrap) { [app updateWordWrap:wrap]; }];
-        [self.settingsController bindAutomaticUpdateChecksToUpdater:self.updaterController.updater];
+        if (self.updaterController) {
+            [self.settingsController bindAutomaticUpdateChecksToUpdater:self.updaterController.updater];
+        }
     }
     [self.settingsController refreshWithWordWrap:self.session.wrapsLines];
     if (!self.settingsTab) {
@@ -1437,6 +1449,7 @@ static NSButton *IconButton(NSString *symbol, NSString *label, id target, SEL ac
     } else if (self.showsFeatureOverviewOnLaunch) {
         [self showFeatureOverview];
     }
+    if (!self.updaterController) return;
     [self.updaterController startUpdater];
     SPUUpdater *updater = self.updaterController.updater;
     if (updater.canCheckForUpdates && updater.automaticallyChecksForUpdates && !updater.sessionInProgress) {

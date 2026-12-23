@@ -1444,6 +1444,7 @@ static NSTextField *ReleaseLabel(NSString *text, CGFloat size, NSFontWeight weig
                              searchNotes, kanban];
     self.automaticUpdateChecksSwitch = [[NPSettingsToggle alloc] initWithFrame:NSZeroRect];
     self.automaticUpdateChecksSwitch.identifier = @"NotepadAutomaticUpdates";
+    self.automaticUpdateChecksSwitch.enabled = NO;
 
     NSMutableArray<NPSettingsSection *> *sections = [@[
         [NPSettingsSection sectionWithTitle:@"Editing" symbol:@"square.and.pencil" groups:@[
@@ -1575,6 +1576,7 @@ static NSTextField *ReleaseLabel(NSString *text, CGFloat size, NSFontWeight weig
 
 - (void)bindAutomaticUpdateChecksToUpdater:(SPUUpdater *)updater {
     (void)self.view;
+    self.automaticUpdateChecksSwitch.enabled = YES;
     [self.automaticUpdateChecksSwitch bind:NSValueBinding toObject:updater
                                withKeyPath:@"automaticallyChecksForUpdates" options:nil];
 }

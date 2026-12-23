@@ -59,7 +59,7 @@ typedef NS_ENUM(NSInteger, NPFileReadResult) {
 
 + (nullable instancetype)loadFromURL:(NSURL *)url error:(NSError * _Nullable * _Nullable)error;
 - (BOOL)writeToURL:(NSURL *)url error:(NSError * _Nullable * _Nullable)error;
-+ (NSURL *)defaultURL;
++ (NSURL *)defaultURLForBundleIdentifier:(nullable NSString *)bundleIdentifier;
 
 @end
 

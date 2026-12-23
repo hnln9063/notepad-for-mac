@@ -22,6 +22,15 @@ jobs:
       - name: Build app
         run: bash scripts/build.sh
 
+      - name: Check the isolated developer build
+        run: |
+          ./scripts/build.sh --dev
+          plist="build/Notepad Dev.app/Contents/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = com.kudala.notepad.dev
+          test "$(plutil -extract SUEnableAutomaticChecks raw "$plist")" = false
+          if plutil -extract SUFeedURL raw "$plist" >/dev/null 2>&1; then exit 1; fi
+          cmp Resources/Info.plist build/Notepad.app/Contents/Info.plist
+
       - name: Run native regression tests
         run: bash scripts/test.sh
 
