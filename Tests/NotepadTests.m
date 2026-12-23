@@ -1670,6 +1670,56 @@ static void TestSavedFileConflicts(void) {
     puts("PASS saved file conflicts");
 }
 
+static void TestSaveAsOpenNote(void) {
+    NSFileManager *manager = NSFileManager.defaultManager;
+    NSURL *root = [manager.temporaryDirectory URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
+    NSURL *a = [root URLByAppendingPathComponent:@"A.txt"];
+    NSURL *b = [root URLByAppendingPathComponent:@"B.txt"];
+    NSURL *alias = [root URLByAppendingPathComponent:@"Alias.txt"];
+    NSURL *fresh = [root URLByAppendingPathComponent:@"New.txt"];
+    NSURL *sessionURL = [root URLByAppendingPathComponent:@"session.json"];
+    NSData *originalA = [@"from A" dataUsingEncoding:NSUTF8StringEncoding];
+    NSData *originalB = [@"original B" dataUsingEncoding:NSUTF8StringEncoding];
+    Expect([manager createDirectoryAtURL:root withIntermediateDirectories:YES attributes:nil error:NULL] &&
+           [originalA writeToURL:a atomically:YES] && [originalB writeToURL:b atomically:YES] &&
+           [manager createSymbolicLinkAtURL:alias withDestinationURL:b error:NULL],
+           @"The Save As fixture has two files and a symlink to the second file.");
+
+    for (NSNumber *edited in @[@NO, @YES]) {
+        NPSession *session = [NPSession new];
+        NPNote *source = [NPNote new];
+        NPNote *target = [NPNote new];
+        Expect([source readFileFromURL:a error:NULL] == NPFileReadUpdated &&
+               [target readFileFromURL:b error:NULL] == NPFileReadUpdated, @"Both files open in separate tabs.");
+        source.text = @"A draft";
+        source.dirty = YES;
+        if (edited.boolValue) {
+            target.text = @"B draft";
+            target.dirty = YES;
+        }
+        [session.notes addObjectsFromArray:@[source, target]];
+        session.selectedID = source.identifier;
+        Expect(![session saveDestinationForNote:source proposedURL:b] &&
+               ![session saveDestinationForNote:source proposedURL:alias],
+               @"Save As rejects another open tab's file through either path, even when clean.");
+        Expect([[session saveDestinationForNote:source proposedURL:a] isEqual:a.URLByResolvingSymlinksInPath] &&
+               [[session saveDestinationForNote:source proposedURL:fresh] isEqual:fresh.URLByResolvingSymlinksInPath],
+               @"The current file and a new name are both valid destinations.");
+        Expect([session writeToURL:sessionURL error:NULL], @"The canceled save can be followed by a session save.");
+        NPSession *loaded = [NPSession loadFromURL:sessionURL error:NULL];
+        Expect(loaded.notes.count == 2 && [loaded.selectedID isEqualToString:source.identifier] &&
+               [loaded.notes[0].filePath isEqualToString:a.path] && [loaded.notes[0].text isEqualToString:@"A draft"] &&
+               loaded.notes[0].dirty && [loaded.notes[1].filePath isEqualToString:b.path] &&
+               [loaded.notes[1].text isEqualToString:edited.boolValue ? @"B draft" : @"original B"] &&
+               loaded.notes[1].dirty == edited.boolValue, @"Both tabs retain their paths, edits and selection after reload.");
+        Expect([[NSData dataWithContentsOfURL:a] isEqualToData:originalA] &&
+               [[NSData dataWithContentsOfURL:b] isEqualToData:originalB] && ![manager fileExistsAtPath:fresh.path],
+               @"Canceling leaves the original files alone and creates no new file.");
+    }
+    [manager removeItemAtURL:root error:NULL];
+    puts("PASS Save As open note conflicts");
+}
+
 static void TestRestoredFileRefresh(void) {
     NSString *directory = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
     NSURL *root = [NSURL fileURLWithPath:directory isDirectory:YES];
@@ -4047,6 +4097,7 @@ int main(void) {
         TestSessionRoundTrip();
         TestClosedDraftRetention();
         TestSavedFileConflicts();
+        TestSaveAsOpenNote();
         TestRestoredFileRefresh();
         TestFileTextFormatRoundTrip();
         TestPinnedNotes();

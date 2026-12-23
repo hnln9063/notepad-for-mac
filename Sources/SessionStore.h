@@ -48,6 +48,8 @@ typedef NS_ENUM(NSInteger, NPFileReadResult) {
 @property (nonatomic) BOOL wrapsLines;
 
 - (NPNote *)noteForNewTab;
+// Resolve the chosen path, returning nil if another open tab already owns it.
+- (nullable NSURL *)saveDestinationForNote:(NPNote *)note proposedURL:(NSURL *)url;
 - (void)recordClosedNote:(NPNote *)note;
 - (NSArray<NPNote *> *)notesInTabOrderWithPinning:(BOOL)pinning;
 - (void)deferOpenNotes;

@@ -483,6 +483,16 @@ static BOOL MoveNote(NSMutableArray<NPNote *> *notes, NPNote *note, NSUInteger i
     return note;
 }
 
+- (NSURL *)saveDestinationForNote:(NPNote *)note proposedURL:(NSURL *)url {
+    NSURL *destination = url.URLByResolvingSymlinksInPath;
+    for (NPNote *other in self.notes) {
+        if (other == note || !other.filePath) continue;
+        if ([other.filePath isEqualToString:destination.path] ||
+            [other.filePath.stringByResolvingSymlinksInPath isEqualToString:destination.path]) return nil;
+    }
+    return destination;
+}
+
 - (void)recordClosedNote:(NPNote *)note {
     if (!note.filePath && !note.text.length && !note.formatting.count && !note.pinned) return;
     [self.closedNotes addObject:note];

@@ -2391,7 +2391,19 @@ static NSButton *IconButton(NSString *symbol, NSString *label, id target, SEL ac
     } else {
         panel.nameFieldStringValue = NPHasMarkdownFormatting(note.formatting) ? @"Untitled.md" : @"Untitled.txt";
     }
-    if ([panel runModal] == NSModalResponseOK) [self writeNote:note toURL:panel.URL.URLByResolvingSymlinksInPath];
+    while ([panel runModal] == NSModalResponseOK) {
+        NSURL *destination = [self.session saveDestinationForNote:note proposedURL:panel.URL];
+        if (destination) {
+            [self writeNote:note toURL:destination];
+            return;
+        }
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = [NSString stringWithFormat:@"“%@” is already open in another tab.", panel.URL.lastPathComponent];
+        alert.informativeText = @"Choose a different name or folder to keep both notes.";
+        [alert addButtonWithTitle:@"Choose Another Name…"];
+        [alert addButtonWithTitle:@"Cancel"];
+        if ([alert runModal] != NSAlertFirstButtonReturn) return;
+    }
 }
 
 - (void)writeNote:(NPNote *)note toURL:(NSURL *)url {
