@@ -74,6 +74,8 @@ Thanks to the people who helped improve Notepad.
 - [@2deva](https://github.com/2deva) added [spell check](https://github.com/kudala-bharani/notepad-for-mac/pull/20) and improved the [checkbox cursor](https://github.com/kudala-bharani/notepad-for-mac/pull/19).
 - [@Haasini-kudala](https://github.com/Haasini-kudala) improved [tab clicks](https://github.com/kudala-bharani/notepad-for-mac/pull/66) and [checklist ordering](https://github.com/kudala-bharani/notepad-for-mac/pull/21).
 
+OpenAI’s coding assistant helped build [Notepad Dev](https://github.com/kudala-bharani/notepad-for-mac/pull/145) and write regression tests for draft storage.
+
 [All contributors](https://github.com/kudala-bharani/notepad-for-mac/graphs/contributors)
 
 ## License
