@@ -1512,6 +1512,19 @@ static void TestBlankTabReuse(void) {
     puts("PASS blank tab reuse");
 }
 
+static void TestSessionLocations(void) {
+    NSURL *standard = [NPSession defaultURLForBundleIdentifier:@"com.kudala.notepad"];
+    NSURL *development = [NPSession defaultURLForBundleIdentifier:@"com.kudala.notepad.dev"];
+    Expect([standard.path hasSuffix:@"/com.kudala.notepad/session.json"],
+           @"The standard app keeps the existing draft location.");
+    Expect([[NPSession defaultURLForBundleIdentifier:nil] isEqual:standard],
+           @"An unbundled launch still resolves the original session.");
+    Expect([development.path hasSuffix:@"/com.kudala.notepad.dev/session.json"] &&
+           ![standard.URLByDeletingLastPathComponent isEqual:development.URLByDeletingLastPathComponent],
+           @"Developer drafts, recovery files and Kanban cards live in a separate directory.");
+    puts("PASS session locations");
+}
+
 static void TestSessionRoundTrip(void) {
     NSString *directory = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
     NSURL *url = [[NSURL fileURLWithPath:directory isDirectory:YES] URLByAppendingPathComponent:@"session.json"];
@@ -4030,6 +4043,7 @@ int main(void) {
         TestMarkdownSourcePreservedOnSave();
         TestMarkdownModeForFileNotes();
         TestBlankTabReuse();
+        TestSessionLocations();
         TestSessionRoundTrip();
         TestClosedDraftRetention();
         TestSavedFileConflicts();

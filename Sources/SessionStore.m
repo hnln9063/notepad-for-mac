@@ -522,14 +522,15 @@ static BOOL MoveNote(NSMutableArray<NPNote *> *notes, NPNote *note, NSUInteger i
     return selectedNote;
 }
 
-+ (NSURL *)defaultURL {
++ (NSURL *)defaultURLForBundleIdentifier:(NSString *)bundleIdentifier {
     NSURL *support = [[NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory
                                                           inDomains:NSUserDomainMask] firstObject];
     if (!support) {
         NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support"];
         support = [NSURL fileURLWithPath:path isDirectory:YES];
     }
-    NSURL *directory = [support URLByAppendingPathComponent:@"com.kudala.notepad" isDirectory:YES];
+    NSString *folder = bundleIdentifier.length ? bundleIdentifier : @"com.kudala.notepad";
+    NSURL *directory = [support URLByAppendingPathComponent:folder isDirectory:YES];
     return [directory URLByAppendingPathComponent:@"session.json" isDirectory:NO];
 }
 

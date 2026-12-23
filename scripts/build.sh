@@ -22,17 +22,27 @@ fi
 
 architectures=("$(/usr/bin/uname -m)")
 compiler_flags=(-fobjc-arc -fblocks -O2 -Wall -mmacosx-version-min=13.0)
-if [[ "${1:-}" == --universal ]]; then
+development=false
+app_name=Notepad
+bundle_identifier='com.kudala.notepad'
+sign_identity="${NOTEPAD_SIGN_IDENTITY:--}"
+if [[ "${1:-}" == --dev ]]; then
+    development=true
+    app_name='Notepad Dev'
+    bundle_identifier='com.kudala.notepad.dev'
+    sign_identity=-
+    shift
+elif [[ "${1:-}" == --universal ]]; then
     architectures=(arm64 x86_64)
     compiler_flags+=(-arch arm64 -arch x86_64)
     shift
 fi
 if (( $# > 1 )); then
-    fail 'Usage: scripts/build.sh [--universal] [output/Notepad.app]'
+    fail 'Usage: scripts/build.sh [--dev | --universal] [output/Notepad.app]'
 fi
 
 project_directory="$(cd -- "$(/usr/bin/dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-output_app="${1:-${project_directory}/build/Notepad.app}"
+output_app="${1:-${project_directory}/build/${app_name}.app}"
 if [[ "$output_app" != /* ]]; then
     output_app="${PWD}/${output_app}"
 fi
@@ -41,7 +51,6 @@ if [[ "$output_app" != *.app || "$output_app" == */../* ]]; then
 fi
 output_parent="$(/usr/bin/dirname -- "$output_app")"
 output_name="$(/usr/bin/basename -- "$output_app")"
-bundle_identifier='com.kudala.notepad'
 
 check_output() {
     local existing_identifier
@@ -80,7 +89,7 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-printf 'Building Notepad…\n'
+printf 'Building %s…\n' "$app_name"
 sparkle_archive="$("${project_directory}/scripts/fetch-sparkle.sh")"
 frameworks="${staged_app}/Contents/Frameworks"
 sparkle_framework="${frameworks}/Sparkle.framework"
@@ -88,7 +97,19 @@ sparkle_framework="${frameworks}/Sparkle.framework"
 /usr/bin/tar -xf "$sparkle_archive" -C "$frameworks" ./Sparkle.framework
 /usr/bin/tar -xOf "$sparkle_archive" ./LICENSE > "${staged_app}/Contents/Resources/Sparkle-LICENSE.txt"
 /bin/cp "${project_directory}/Resources/Search-LICENSE.txt" "${staged_app}/Contents/Resources/"
-/bin/cp "${project_directory}/Resources/Info.plist" "${staged_app}/Contents/Info.plist"
+plist="${staged_app}/Contents/Info.plist"
+/bin/cp "${project_directory}/Resources/Info.plist" "$plist"
+if [[ "$development" == true ]]; then
+    /usr/bin/plutil -replace CFBundleIdentifier -string "$bundle_identifier" "$plist"
+    for key in CFBundleName CFBundleDisplayName CFBundleExecutable; do
+        /usr/bin/plutil -replace "$key" -string "$app_name" "$plist"
+    done
+    # Keep test builds out of Open With and off the public update feed.
+    for key in CFBundleDocumentTypes UTImportedTypeDeclarations SUFeedURL SUPublicEDKey; do
+        /usr/bin/plutil -remove "$key" "$plist"
+    done
+    /usr/bin/plutil -replace SUEnableAutomaticChecks -bool false "$plist"
+fi
 /bin/cp "${project_directory}/Resources/Assets.car" "${project_directory}/Resources/Notepad.icns" \
     "${staged_app}/Contents/Resources/"
 
@@ -122,9 +143,8 @@ swift_libraries="$(/usr/bin/dirname -- "$(/usr/bin/xcrun --sdk macosx --find swi
     -F "$frameworks" -framework AppKit -framework Foundation -framework QuartzCore -framework Sparkle -framework SwiftUI \
     -Wl,-rpath,/usr/lib/swift \
     -Wl,-rpath,@executable_path/../Frameworks \
-    -o "${staged_app}/Contents/MacOS/Notepad"
+    -o "${staged_app}/Contents/MacOS/${app_name}"
 
-sign_identity="${NOTEPAD_SIGN_IDENTITY:--}"
 sign_flags=(--force --sign "$sign_identity")
 if [[ "$sign_identity" != - ]]; then
     sign_flags+=(--options runtime --timestamp)
