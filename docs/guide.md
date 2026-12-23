@@ -64,7 +64,8 @@ With **Markdown formatting** on, Notepad formats Markdown as you type. The **For
 | `_italic_` or `__italic__` | Italic text while typing. You can also write between two prewritten underscores. |
 | `~~text~~` | Strikethrough. |
 | `>` then Space at the start of a line | Quote. |
-| `-` then Space, or `1.` then Space | Bulleted or numbered list. |
+| `-` then Space | Bulleted list. |
+| `1.` or `1)` then Space at the start of a line | Numbered list. |
 | Tab at the start of a list item | Indents the item into a sublist. Shift-Tab moves it back a level. |
 | `[]` or `[ ]` at the start of a line | Checkbox. Click it or use **Format → Toggle Checkbox** to change its state. |
 | `[text](https://example.com)` | Link. |

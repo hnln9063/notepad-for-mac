@@ -608,7 +608,7 @@ static void SetListLevel(NSMutableAttributedString *text, NSUInteger level) {
         return NO;
     } else if ([marker isEqualToString:@"-"] || [marker isEqualToString:@"+"] || [marker isEqualToString:@"*"]) {
         style = NPBlockBullet;
-    } else if ([marker isEqualToString:@"1."]) {
+    } else if ([marker isEqualToString:@"1."] || [marker isEqualToString:@"1)"]) {
         style = NPBlockNumbered;
     } else if ([marker isEqualToString:@">"]) {
         style = NPBlockQuote;

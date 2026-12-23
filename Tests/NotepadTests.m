@@ -469,6 +469,40 @@ static void TestInlineFormatting(NPLiveEditor *editor) {
     puts("PASS inline formatting");
 }
 
+static void TestNumberedListShortcuts(NPLiveEditor *editor) {
+    for (NSString *marker in @[@"1.", @"1)"]) {
+        Load(editor, @"", NPBlockBody, 0);
+        Type(editor, marker);
+        Type(editor, @" ");
+        Expect(!editor.string.length && TrailingBlock(editor) == NPBlockNumbered,
+               @"Space after either numbered marker starts a list.");
+        [editor.tabUndoManager undo];
+        Expect([editor.string isEqualToString:marker] && BlockAt(editor.textStorage, 0) == NPBlockBody,
+               @"Undo restores the typed marker in a normal paragraph.");
+        [editor.tabUndoManager redo];
+        Type(editor, @"Buy milk");
+        Perform(editor, ^{ [editor insertNewline:nil]; });
+        Expect(BlockAt(editor.textStorage, 0) == NPBlockNumbered && TrailingBlock(editor) == NPBlockNumbered,
+               @"Return continues the numbered list after Redo.");
+        Perform(editor, ^{ [editor insertNewline:nil]; });
+        Expect(TrailingBlock(editor) == NPBlockBody, @"Return on the empty item ends the list.");
+    }
+
+    Load(editor, @"See ", NPBlockBody, 0);
+    Type(editor, @"1) ");
+    Expect([editor.string isEqualToString:@"See 1) "], @"A marker mid-sentence stays literal.");
+    Load(editor, @"", NPBlockCode, 0);
+    Type(editor, @"1) ");
+    Expect([editor.string isEqualToString:@"1) "] && BlockAt(editor.textStorage, 0) == NPBlockCode,
+           @"A marker in a code block stays literal.");
+    [editor configureMarkdownEnabled:NO checkboxesEnabled:YES sortCompletedTasks:YES];
+    Load(editor, @"", NPBlockBody, 0);
+    Type(editor, @"1) ");
+    Expect([editor.string isEqualToString:@"1) "], @"Checkboxes alone do not enable numbered lists.");
+    [editor configureMarkdownEnabled:YES checkboxesEnabled:YES sortCompletedTasks:YES];
+    puts("PASS numbered list shortcuts");
+}
+
 static void TestListNesting(NPLiveEditor *editor) {
     Load(editor, @"Parent", NPBlockNumbered, 0);
     Perform(editor, ^{ [editor insertNewline:nil]; });
@@ -4031,6 +4065,7 @@ int main(void) {
         [editor configureMarkdownEnabled:YES checkboxesEnabled:YES sortCompletedTasks:YES];
         TestHeadingEditing(editor);
         TestInlineFormatting(editor);
+        TestNumberedListShortcuts(editor);
         TestListNesting(editor);
         TestCheckboxes(editor);
         TestDeleteEntireChecklist(editor);
